@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SALA Corporate - ระบบวิเคราะห์ข้อมูลการเข้าพบลูกค้า</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- PapaParse for CSV parsing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- CSS File -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <i class="fa-solid fa-building-user logo-icon"></i>
+                <span class="brand-text">SALA <span class="accent-text">Corporate</span></span>
+            </div>
+            <nav class="sidebar-menu">
+                <a href="#" class="menu-item active"><i class="fa-solid fa-chart-line"></i> แดชบอร์ดหลัก</a>
+                <a href="#table-section" class="menu-item"><i class="fa-solid fa-table-list"></i> รายการแผนงาน</a>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="btn-sync" id="btn-sync-sheet">
+                    <i class="fa-solid fa-arrows-rotate"></i>
+                    <span>ซิงค์ข้อมูล Google Sheet</span>
+                </button>
+                <p>ระบบรายงานข้อมูลการพบลูกค้า v2.0</p>
+                <div class="theme-toggle">
+                    <i class="fa-solid fa-sun" id="sun-icon"></i>
+                    <div class="toggle-track" id="theme-toggler">
+                        <div class="toggle-thumb"></div>
+                    </div>
+                    <i class="fa-solid fa-moon active" id="moon-icon"></i>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="top-header">
+                <div class="header-title-area">
+                    <h1>วิเคราะห์แผนงานและการเข้าพบลูกค้าองค์กร</h1>
+                    <p class="subtitle">ระบบดึงข้อมูลจาก Google Sheet อัตโนมัติ วิเคราะห์มิติต่างๆ ของธุรกิจองค์กร</p>
+                </div>
+                <div class="header-actions">
+                    <span class="data-status-badge" id="data-status-badge">
+                        <span class="pulse-dot"></span> 
+                        <span id="data-status-text">ฐานข้อมูลซิงค์สมบูรณ์</span>
+                    </span>
+                </div>
+            </header>
+
+            <!-- Filters Section -->
+            <section class="filters-card">
+                <div class="filters-header">
+                    <div class="title-with-icon">
+                        <i class="fa-solid fa-filter"></i>
+                        <h2>ตัวกรองแผนงานอัจฉริยะ</h2>
+                    </div>
+                    <button class="btn btn-secondary" id="btn-clear-filters">
+                        <i class="fa-solid fa-rotate-left"></i> ล้างตัวกรอง
+                    </button>
+                </div>
+                <div class="filters-grid">
+                    <!-- General Search -->
+                    <div class="filter-group col-span-2">
+                        <label for="filter-search"><i class="fa-solid fa-magnifying-glass"></i> ค้นหาแผนงาน</label>
+                        <input type="text" id="filter-search" placeholder="ค้นหา ชื่อบริษัท, รหัสแผน, SC, ประเภทธุรกิจ, ตำบล, อำเภอ..." autocomplete="off">
+                    </div>
+
+                    <!-- Date Start -->
+                    <div class="filter-group">
+                        <label for="filter-date-start"><i class="fa-solid fa-calendar-day"></i> วันที่เข้าพบ (เริ่ม)</label>
+                        <input type="date" id="filter-date-start">
+                    </div>
+
+                    <!-- Date End -->
+                    <div class="filter-group">
+                        <label for="filter-date-end"><i class="fa-solid fa-calendar-day"></i> วันที่เข้าพบ (สิ้นสุด)</label>
+                        <input type="date" id="filter-date-end">
+                    </div>
+
+                    <!-- Branch -->
+                    <div class="filter-group">
+                        <label for="filter-branch"><i class="fa-solid fa-map-location-dot"></i> สาขา</label>
+                        <select id="filter-branch">
+                            <option value="">ทั้งหมด</option>
+                        </select>
+                    </div>
+
+                    <!-- SC -->
+                    <div class="filter-group">
+                        <label for="filter-sc"><i class="fa-solid fa-user-tie"></i> ที่ปรึกษาการขาย (SC)</label>
+                        <select id="filter-sc">
+                            <option value="">ทั้งหมด</option>
+                        </select>
+                    </div>
+
+                    <!-- Business Type -->
+                    <div class="filter-group">
+                        <label for="filter-business"><i class="fa-solid fa-industry"></i> ประเภทธุรกิจ</label>
+                        <select id="filter-business">
+                            <option value="">ทั้งหมด</option>
+                        </select>
+                    </div>
+
+                    <!-- Status -->
+                    <div class="filter-group">
+                        <label for="filter-status"><i class="fa-solid fa-circle-question"></i> สถานะความคืบหน้า</label>
+                        <select id="filter-status">
+                            <option value="">ทั้งหมด</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- KPI Cards Grid -->
+            <section class="kpis-grid">
+                <!-- KPI 1: Total Visits -->
+                <div class="kpi-card gradient-blue">
+                    <div class="kpi-icon">
+                        <i class="fa-solid fa-calendar-check"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <h3>การเข้าพบทั้งหมด</h3>
+                        <div class="kpi-value" id="kpi-visits">0 <span class="unit">ครั้ง</span></div>
+                        <p class="kpi-subtext">ประวัติการพบลูกค้าในฐานข้อมูล</p>
+                    </div>
+                </div>
+                <!-- KPI 2: Active Leads -->
+                <div class="kpi-card gradient-orange">
+                    <div class="kpi-icon">
+                        <i class="fa-solid fa-arrow-trend-up"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <h3>งานระหว่างเจรจา</h3>
+                        <div class="kpi-value" id="kpi-active-leads">0 <span class="unit">ราย</span></div>
+                        <p class="kpi-subtext">อยู่ระหว่างการติดตาม/นำเสนอ/รอผล</p>
+                    </div>
+                </div>
+                <!-- KPI 3: Total Cars -->
+                <div class="kpi-card gradient-green">
+                    <div class="kpi-icon">
+                        <i class="fa-solid fa-car-side"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <h3>จำนวนรถที่คาดว่าสั่งซื้อ</h3>
+                        <div class="kpi-value" id="kpi-cars">0 <span class="unit">คัน</span></div>
+                        <p class="kpi-subtext">ความต้องการลูกค้าองค์กรรวม</p>
+                    </div>
+                </div>
+                <!-- KPI 4: Closed Won Rate -->
+                <div class="kpi-card gradient-purple">
+                    <div class="kpi-icon">
+                        <i class="fa-solid fa-handshake"></i>
+                    </div>
+                    <div class="kpi-info">
+                        <h3>อัตราความสำเร็จ (Won Rate)</h3>
+                        <div class="kpi-value" id="kpi-won-rate">0%</div>
+                        <p class="kpi-subtext" id="kpi-won-subtext">ปิดการขายสำเร็จ 0 จาก 0 แผน</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Charts Grid -->
+            <section class="charts-grid">
+                <!-- Chart 1: Monthly Trend -->
+                <div class="chart-card col-span-2">
+                    <div class="chart-header">
+                        <h3><i class="fa-solid fa-chart-line"></i> แนวโน้มการเข้าพบลูกค้าและความต้องการรายเดือน (Monthly Visit Trend)</h3>
+                    </div>
+                    <div class="chart-body">
+                        <canvas id="chart-monthly"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Branch Breakdown -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3><i class="fa-solid fa-chart-pie"></i> การเข้าพบแบ่งตามรายสาขา (Branch Breakdown)</h3>
+                    </div>
+                    <div class="chart-body">
+                        <canvas id="chart-branch"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 3: Business Type Breakdown -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3><i class="fa-solid fa-chart-bar"></i> สัดส่วนประเภทธุรกิจของลูกค้า (Business Type Share)</h3>
+                    </div>
+                    <div class="chart-body">
+                        <canvas id="chart-business"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 4: SC Activity -->
+                <div class="chart-card col-span-2">
+                    <div class="chart-header">
+                        <h3><i class="fa-solid fa-chart-simple"></i> ลำดับผลงานการเข้าพบและการจองรถรายบุคคล (SC Leaderboard)</h3>
+                    </div>
+                    <div class="chart-body">
+                        <canvas id="chart-sc"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Table Section -->
+            <section class="table-section-card" id="table-section">
+                <div class="table-card-header">
+                    <div class="title-with-icon">
+                        <i class="fa-solid fa-table-list"></i>
+                        <h2>ตารางรายการแผนงานและการติดตามผล</h2>
+                    </div>
+                    <div class="table-actions">
+                        <div class="limit-selector">
+                            <span>แสดงผล:</span>
+                            <select id="table-limit">
+                                <option value="10">10 รายการ</option>
+                                <option value="25" selected>25 รายการ</option>
+                                <option value="50">50 รายการ</option>
+                                <option value="100">100 รายการ</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table Wrapper -->
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th class="sortable" data-sort="plan_id">รหัสแผน <i class="fa-solid fa-sort"></i></th>
+                                <th class="sortable" data-sort="date">วันที่เข้าพบ <i class="fa-solid fa-sort-down"></i></th>
+                                <th class="sortable" data-sort="company">ชื่อบริษัท <i class="fa-solid fa-sort"></i></th>
+                                <th class="sortable" data-sort="branch">สาขา <i class="fa-solid fa-sort"></i></th>
+                                <th class="sortable" data-sort="sc">ที่ปรึกษา (SC) <i class="fa-solid fa-sort"></i></th>
+                                <th>ประเภทธุรกิจ</th>
+                                <th class="sortable" data-sort="qty">จำนวนรถ (คัน) <i class="fa-solid fa-sort"></i></th>
+                                <th>เวลาคาดว่าจะซื้อ</th>
+                                <th class="sortable" data-sort="status">สถานะ <i class="fa-solid fa-sort"></i></th>
+                                <th>การจัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-rows">
+                            <!-- Injected rows -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Table Pagination Footer -->
+                <div class="table-pagination-footer">
+                    <div class="pagination-info" id="pagination-info">
+                        กำลังแสดงรายการที่ 0 ถึง 0 จากทั้งหมด 0 รายการ
+                    </div>
+                    <div class="pagination-controls" id="pagination-controls">
+                        <!-- Buttons injected dynamically -->
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Details Modal Backdrop & Dialog -->
+    <div class="modal-backdrop" id="details-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i class="fa-solid fa-file-invoice"></i> รายละเอียดบันทึกการเข้าพบลูกค้าองค์กร</h3>
+                <button class="btn-close-modal" id="btn-close-modal">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-details-content">
+                <!-- Grouped details injected via JS -->
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" id="btn-close-modal-footer">ปิดหน้าต่าง</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript Execution -->
+    <script src="script.js"></script>
+</body>
+</html>

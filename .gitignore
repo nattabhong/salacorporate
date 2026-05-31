@@ -1,0 +1,10 @@
+# Local database & temp CSV backups
+sala_corporate.db
+sala_corporate.csv
+orders.db
+*.db
+*.csv
+
+# System files
+.DS_Store
+Thumbs.db
